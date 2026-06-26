@@ -21,7 +21,6 @@ export class PhysicsEngine {
     };
   }
  
-//override the object default parameters with the ball's configs
   setPreset(presetName) {
     if (this.configs[presetName]) {
       Object.assign(this.parameters, this.configs[presetName]);
@@ -58,27 +57,19 @@ export class PhysicsEngine {
     velocity.add(acceleration.clone().multiplyScalar(deltaTime));
     position.add(velocity.clone().multiplyScalar(deltaTime));
     
-    //if the ball's center has reached its radius, the ball hit the ground and then we apply the bouncing and friction
-    // if the ball's center has reached its radius, the ball hit the ground
 if (position.y <= radius) {
     position.y = radius;
     
-    // 1. التعامل مع الارتداد العمودي (Bouncing)
     if (velocity.y < 0) {
         velocity.y *= -this.parameters.restitution;
         
-        // إيقاف الارتداد إذا أصبح ضعيفاً جداً لمنع الارتجاف
         if (Math.abs(velocity.y) < 0.1) velocity.y = 0;
     }
 
-    // 2. التعامل مع الاحتكاك والدحرجة على العشب (Friction/Rolling)
-    // نضع هذا خارج شرط الارتداد لكي يعمل طالما الكرة تلامس الأرض
-    const friction = 0.98; // معامل دحرجة الغولف (قريب من 1 يعني تتدحرج مسافة أطول)
+    const friction = 0.98; 
     velocity.x *= friction;
     velocity.z *= friction;
 
-    // 3. التوقف التام
-    // إذا أصبحت السرعة الكلية للكرة (العمودية والأفقية) شبه معدومة، نوقفها تماماً
     if (velocity.length() < 0.1) {
         velocity.set(0, 0, 0);
     }
@@ -105,12 +96,8 @@ export class ProjectileManager {
     this.maxTrailPoints = 200;
     this.currentBallType = 'golf';
     
-    // hold each ball with its texture path and radius
     this.ballConfigs = {
-     // tennis: { texture: '/textures/tenisball.jpg', radius: 0.15 },
-     // football: { texture: '/textures/football.jpg', radius: 0.30 },
-     // basketball: { texture: '/textures/basketball.jpg', radius: 0.34 },
-     // bowling: { texture: '/textures/bowlingball.jpg', radius: 0.41 },
+     
       golf: {texture: '/textures/golfball.jpg', radius: 0.1 }
     };
     

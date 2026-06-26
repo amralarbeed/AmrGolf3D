@@ -48,20 +48,10 @@ createGolfClub() {
             }
         });
 
-        // --- منطقة الضبط البصري (التعديل الهندسي للموديل الجاهز) ---
-        
-        // 1. الحجم: إذا ظهر المضرب ضخماً جداً أو صغيراً، عدل هذه القيم
         model.scale.set(1, 1, 1); 
         
-        // 2. الموقع: إزاحة الموديل للأسفل ليكون رأسه عند الكرة ومقبضه عند الارتكاز
         model.position.set(0, -2.0, 0); 
         
-        // 3. الدوران: قم بإزالة علامتي (//) من السطر التالي إذا كان رأس المضرب يواجه الاتجاه الخاطئ
-        // model.rotation.y = Math.PI / 2; 
-
-        // ---------------------------------------------------------
-
-        // إضافة الموديل الجاهز داخل حاوية الدوران
         this.golfClub.add(model);
         
     }, undefined, (error) => {
@@ -108,8 +98,8 @@ createGolfClub() {
     return new Promise((res, rej) => {
       this.loader.load('./textures/cloud.glb', (gltf) => {
         this.cloudModel = gltf.scene;
-        this.cloudModel.scale.set(3, 3, 3);
-        this.cloudModel.position.set(-400, 60, -10);
+        this.cloudModel.scale.set(0.01, 0.01, 0.01);
+        this.cloudModel.position.set(0, 20, -50);
         this.cloudModel.traverse(c => { if (c.isMesh) { c.material.transparent = true; c.material.opacity = 0.6; } });
         this.scene.add(this.cloudModel);
         res();
@@ -117,8 +107,6 @@ createGolfClub() {
     });
   }
 
-// the following two methods's job is to create an invisible line and make it rotate with the cannon barrel so that we can 
-//lauch the projectile from the end of the invisible line (make it appear as if it were fired from the barrel itselfl)
 createBarrelLine() {
     const len = 3.5;
 
@@ -147,7 +135,6 @@ updateBarrelLine() {
 
 
 updateCannonPosition() { 
-    // تحريك المضرب ليلحق بموقع الإطلاق الجديد X و Z
     if (this.golfClub) { 
         this.golfClub.position.x = this.cannonPosition.x - 0.35; 
         this.golfClub.position.z = this.cannonPosition.z; 
@@ -159,55 +146,46 @@ updateCannonAngle() {
 }
 
 updateCannonRotation() { 
-    // تدوير المضرب ليلتفت يميناً ويساراً مع اتجاه الإطلاق الجديد
     if (this.golfClub) { 
-        // المضرب يلتف حول محور Y ليتجه نحو مسار الكرة
         this.golfClub.rotation.y = THREE.MathUtils.degToRad(this.cannonRotation); 
     } 
 }
 getBarrelTipPosition() {
-    // بما أن المدفع غير موجود، سنجعل نقطة الانطلاق هي نفس موقع كرة الغولف
     const ballRadius = 0.25; 
     return new THREE.Vector3(this.cannonPosition.x, ballRadius, this.cannonPosition.z);
 }
 
 getBarrelDirection() {
-    // حساب اتجاه الإطلاق رياضياً بناءً على الزوايا المدخلة في الـ GUI
-    const pitch = THREE.MathUtils.degToRad(this.cannonAngle);    // زاوية الارتفاع
-    const yaw = THREE.MathUtils.degToRad(this.cannonRotation);   // زاوية الدوران يمين/يسار
+    const pitch = THREE.MathUtils.degToRad(this.cannonAngle);    
+    const yaw = THREE.MathUtils.degToRad(this.cannonRotation);   
 
-    // إنشاء متجه الاتجاه (Vector3)
+    
     const direction = new THREE.Vector3(
         Math.cos(pitch) * Math.sin(yaw), 
         Math.sin(pitch),                 
         Math.cos(pitch) * Math.cos(yaw)  
     );
     
-    // إذا كانت كل الزوايا صفر، نطلقها للأمام على محور Z كقيمة افتراضية
     if (direction.length() === 0) {
         return new THREE.Vector3(0, 0, 1);
     }
     
     return direction.normalize();
 }
-// أضف هذه الدالة داخل كلاس SceneManager
 updateSwing(dt, onImpactCallback) {
     if (this.swingState === 'idle' || !this.golfClub) return;
 
     const backswingSpeed = 2.5; 
-    const downswingSpeed = 15.0; // تسريع الضربة قليلاً لزيادة الواقعية
+    const downswingSpeed = 15.0; 
 
     if (this.swingState === 'backswing') {
-        // سحب المضرب للخلف وللأعلى
         this.swingAngle -= backswingSpeed * dt;
-        if (this.swingAngle <= -Math.PI / 1.5) { // أقصى نقطة للخلف
+        if (this.swingAngle <= -Math.PI / 1.5) { 
             this.swingState = 'downswing';
         }
     } else if (this.swingState === 'downswing') {
-        // هوى المضرب للأمام لضرب الكرة
         this.swingAngle += downswingSpeed * dt;
         
-        // نقطة الاصطدام (عندما يصبح المضرب عمودياً عند الصفر تقريباً)
         if (this.swingAngle >= 0) { 
             this.swingState = 'followthrough'; 
             if (onImpactCallback) onImpactCallback(); 
@@ -215,11 +193,10 @@ updateSwing(dt, onImpactCallback) {
     } else if (this.swingState === 'followthrough') {
         // إكمال الحركة للأمام وللأعلى (Follow-through)
         this.swingAngle += downswingSpeed * 0.4 * dt;
-        if (this.swingAngle >= Math.PI / 2) { // يتوقف عند مستوى الكتف
+        if (this.swingAngle >= Math.PI / 2) { 
             this.swingState = 'return';
         }
     } else if (this.swingState === 'return') {
-        // عودة المضرب ببطء لوضع الاستعداد
         this.swingAngle -= backswingSpeed * dt;
         if (this.swingAngle <= -Math.PI / 8) {
             this.swingAngle = -Math.PI / 8;
@@ -227,7 +204,6 @@ updateSwing(dt, onImpactCallback) {
         }
     }
 
-    // تطبيق الدوران على المحور الصحيح (X) لحركة الغولف
     this.golfClub.rotation.x = this.swingAngle;
 }
 }
@@ -243,7 +219,7 @@ class AudioManager {
   async loadAudio() {
     try {
       this.launchSound = new THREE.Audio(this.listener);
-      //this.launchSound.setBuffer(await this.load('/sounds/launch_sound.mp3'));
+     // this.launchSound.setBuffer(await this.load('/sounds/launch_sound.mp3'));
       this.launchSound.setVolume(0.7);
       this.windSound = new THREE.Audio(this.listener);
      // this.windSound.setBuffer(await this.load('/sounds/wind.mp3'));
@@ -285,6 +261,7 @@ class ProjectileSimulator {
     this.setupCamera();
     this.setupControls();
     this.setupLights();
+    this.setupTarget();
     try {
       await Promise.all([this.sceneManager.loadAssets(), this.audioManager.loadAudio()]);
       this.sceneManager.createGolfClub();
@@ -299,6 +276,34 @@ class ProjectileSimulator {
   setupControls() { this.controls=new OrbitControls(this.camera, this.renderer.domElement); this.controls.enableDamping=true; this.controls.dampingFactor=0.05; this.controls.maxPolarAngle=Math.PI/2-0.1; this.controls.minDistance=5; this.controls.maxDistance=50; this.controls.target.set(this.sceneManager.cannonPosition.x,1,0); this.controls.update(); }
   setupLights()   { this.scene.add(new THREE.AmbientLight(0x404040,0.6)); const sun=new THREE.DirectionalLight(0xffffff,1); sun.position.set(10,20,5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{ near:0.5, far:50, left:-25, right:25, top:25, bottom:-25 }); this.scene.add(sun); }
 
+  setupTarget() {
+  
+    this.targetGroup = new THREE.Group();
+    
+    
+    const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.2, 5), 
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    pole.position.y = 2.5;
+    this.targetGroup.add(pole);
+
+    
+    const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 0.5, 0.1), 
+        new THREE.MeshBasicMaterial({ color: 0xff0000 })
+    );
+    flag.position.set(0.5, 4.75, 0);
+    this.targetGroup.add(flag);
+
+    
+    this.targetGroup.position.set(15, 0, 15);
+    
+    
+    this.scene.add(this.targetGroup);
+    
+    console.log("تم إضافة الهدف للمشهد:", this.targetGroup);
+}
   //GUI
   setupGUI() {
     this.gui.title('Controls');
@@ -320,7 +325,7 @@ class ProjectileSimulator {
 
     // balls
     const ballsFolder=this.gui.addFolder('Choose Ball:');
-    const balls={ /*football:'football', basketball:'basketball', 'Tennis Ball':'tennis', 'Bowling Ball':'bowling', */'Golf Ball':'golf' };
+    const balls={ 'Golf Ball':'golf' };
     Object.entries(balls).forEach(([label,key])=>ballsFolder.add({use:()=>{this.physicsEngine.setPreset(key); this.projectileMgr.setBallType(key);} },'use').name(label));
 
     // controls
@@ -330,6 +335,9 @@ class ProjectileSimulator {
     Control.add({clear:()=>this.projectileMgr.clearTrails()},'clear').name('Clear Trails');
 
     Cannon.open(); Physics.open(); Control.open();
+    // أضف هذا السطر داخل setupGUI
+this.gui.add(this.targetGroup.position, 'x', -50, 50).name('Target X');
+this.gui.add(this.targetGroup.position, 'z', -50, 50).name('Target Z');
   }
 
  // handle resizes and keyboard keys control
@@ -340,10 +348,8 @@ class ProjectileSimulator {
 
   //simulation controls
   launch() { 
-    // لا تفعل شيئاً إذا كان المضرب يتحرك بالفعل
     if(this.sceneManager.swingState !== 'idle') return; 
     
-    // بدلاً من إطلاق الكرة فوراً، نبدأ حركة المضرب
     this.sceneManager.swingState = 'backswing'; 
     this.isAnimating = true; 
 }
